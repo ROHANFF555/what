@@ -21,6 +21,14 @@ export function mapStudent(row, payments = []) {
     paid,
     joined: row.joined_on,
     active: row.active,
+    school: row.school_name || '',
+    className: row.class_name || '',
+    rollNumber: row.roll_number || '',
+    birthDate: row.birth_date || '',
+    address: row.address || '',
+    studentPhone: row.student_phone || '',
+    alternatePhone: row.alternate_guardian_phone || '',
+    note: row.internal_note || '',
     reminderConsent: row.reminder_consent === true,
   };
 }
@@ -80,6 +88,9 @@ export async function createStudent(centerId, form, userId, knownBatchIds) {
   const result = await client.from('students').insert({
     center_id: centerId, batch_id: batchId, name: form.name.trim(), guardian_name: form.guardian.trim(),
     guardian_phone: form.phone.trim(), monthly_fee: Number(form.fee) || 0, reminder_consent: form.reminderConsent === true,
+    school_name: form.school?.trim() || '', class_name: form.className?.trim() || '', roll_number: form.rollNumber?.trim() || '',
+    birth_date: form.birthDate || null, address: form.address?.trim() || '', student_phone: form.studentPhone?.trim() || '',
+    alternate_guardian_phone: form.alternatePhone?.trim() || '', internal_note: form.note?.trim() || '',
   }).select('*, batch:batches(name)').single();
   const student = check(result); const month = monthStart();
   const feeResult = await client.from('fee_charges').insert({ center_id: centerId, student_id: student.id, billing_month: month, amount: Number(form.fee) || 0, due_date: `${month.slice(0, 8)}10` }).select('id').single();
@@ -87,6 +98,17 @@ export async function createStudent(centerId, form, userId, knownBatchIds) {
   let payment = null;
   if (Number(form.paid) > 0) payment = await createPayment(centerId, student.id, feeCharge.id, form.paid, form.method, userId);
   return { student: mapStudent(student, payment ? [payment] : []), payment: payment ? mapPayment(payment) : null, batchId, feeChargeId: feeCharge.id };
+}
+
+export async function updateStudent(centerId, studentId, form, knownBatchIds = {}) {
+  const client = db(); const batchId = await ensureBatch(centerId, form.batch, knownBatchIds);
+  const result = await client.from('students').update({
+    batch_id: batchId, name: form.name.trim(), guardian_name: form.guardian.trim(), guardian_phone: form.phone.trim(),
+    school_name: form.school?.trim() || '', class_name: form.className?.trim() || '', roll_number: form.rollNumber?.trim() || '',
+    birth_date: form.birthDate || null, address: form.address?.trim() || '', student_phone: form.studentPhone?.trim() || '',
+    alternate_guardian_phone: form.alternatePhone?.trim() || '', internal_note: form.note?.trim() || '', reminder_consent: form.reminderConsent === true,
+  }).eq('center_id', centerId).eq('id', studentId).select('*, batch:batches(name)').single();
+  return { ...mapStudent(check(result)), batchId };
 }
 
 export async function createPayment(centerId, studentId, feeChargeId, amount, method, userId) {
