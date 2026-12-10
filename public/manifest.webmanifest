@@ -1,0 +1,13 @@
+{
+  "name": "পাঠশালা — কোচিং ম্যানেজমেন্ট",
+  "short_name": "পাঠশালা",
+  "description": "উপস্থিতি ও ফি ব্যবস্থাপনা",
+  "lang": "bn-BD",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#f7f8fc",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any maskable" }
+  ]
+}
